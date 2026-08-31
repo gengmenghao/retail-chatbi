@@ -1,0 +1,12 @@
+# ChatBI 核心依赖
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+pymysql>=1.1.0
+cryptography>=42.0.0
+openai>=1.30.0
+langgraph>=0.2.0
+python-dotenv>=1.0.0
+sqlparse>=0.5.0
+pandas>=2.0.0
+chromadb>=0.5.0
+pydantic>=2.0.0

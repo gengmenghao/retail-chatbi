@@ -1,0 +1,90 @@
+version: '3.8'
+
+services:
+  # MySQL 数据库
+  mysql:
+    image: mysql:8.0
+    container_name: chatbi-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-chatbi123456}
+      MYSQL_DATABASE: ${DB_NAME:-chatbi}
+      MYSQL_USER: ${DB_USER:-chatbi}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-chatbi123456}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-authentication-plugin=mysql_native_password
+      - --max_connections=200
+      - --slow-query-log=1
+      - --long-query-time=2
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./data/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_PASSWORD:-chatbi123456}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - chatbi-network
+
+  # ChatBI 应用
+  chatbi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: chatbi-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      # MySQL 配置（host 用服务名 mysql）
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: ${DB_USER:-chatbi}
+      DB_PASSWORD: ${DB_PASSWORD:-chatbi123456}
+      DB_NAME: ${DB_NAME:-chatbi}
+      # LLM 配置
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.deepseek.com}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-deepseek-chat}
+      # Agent 参数
+      MAX_SQL_RETRY: ${MAX_SQL_RETRY:-2}
+      MAX_LLM_RETRY: ${MAX_LLM_RETRY:-3}
+      SQL_TIMEOUT: ${SQL_TIMEOUT:-10}
+      MAX_ROWS: ${MAX_ROWS:-1000}
+      # 访问认证
+      AUTH_ENABLED: ${AUTH_ENABLED:-true}
+      AUTH_USER: ${AUTH_USER:-admin}
+      AUTH_PASSWORD: ${AUTH_PASSWORD:-chatbi2026}
+      TZ: Asia/Shanghai
+    ports:
+      - "8000:8000"
+    volumes:
+      - chroma_data:/app/data/chroma_db
+      - ./docs:/app/docs:ro
+      - ./data/table_schema.md:/app/data/table_schema.md:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    networks:
+      - chatbi-network
+
+volumes:
+  mysql_data:
+    driver: local
+  chroma_data:
+    driver: local
+
+networks:
+  chatbi-network:
+    driver: bridge

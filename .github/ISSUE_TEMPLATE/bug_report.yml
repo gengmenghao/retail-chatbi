@@ -1,0 +1,90 @@
+name: 🐛 Bug 报告
+description: 报告一个 Bug 或异常行为
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢你花时间报告 Bug！请尽可能详细地填写以下信息，帮助我们快速定位和修复问题。
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 清晰简洁地描述遇到的问题
+      placeholder: 例如：提问"8月净销售额"时返回了错误的 SQL...
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 详细描述如何复现这个问题
+      placeholder: |
+        1. 启动服务
+        2. 访问 http://127.0.0.1:8000
+        3. 输入问题 "..."
+        4. 看到错误...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+      description: 描述你期望发生什么
+      placeholder: 例如：应该返回正确的净销售额...
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+      description: 描述实际发生了什么，包括错误信息
+      placeholder: 例如：返回了 500 错误，错误信息是...
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: 操作系统
+      placeholder: 例如：Windows 11 / Ubuntu 22.04 / macOS 14
+    validations:
+      required: true
+
+  - type: input
+    id: python
+    attributes:
+      label: Python 版本
+      placeholder: 例如：Python 3.11.4
+    validations:
+      required: true
+
+  - type: input
+    id: llm
+    attributes:
+      label: 使用的 LLM
+      placeholder: 例如：DeepSeek-Chat / GPT-4o-mini / 豆包 Pro
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志/截图
+      description: 粘贴相关的错误日志或截图
+      render: shell
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: 补充信息
+      description: 任何其他有助于解决问题的信息
+    validations:
+      required: false

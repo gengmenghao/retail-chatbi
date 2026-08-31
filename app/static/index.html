@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>零售 ChatBI 智能分析助手</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 20px;
+  }
+  .container {
+    width: 100%;
+    max-width: 860px;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 40px);
+    overflow: hidden;
+  }
+  .header {
+    padding: 18px 24px;
+    border-bottom: 1px solid #eee;
+    background: #1e3a5f;
+    color: #fff;
+  }
+  .header h1 { font-size: 20px; }
+  .header p { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    background: #fafbfc;
+  }
+  .msg { margin-bottom: 16px; display: flex; }
+  .msg.user { justify-content: flex-end; }
+  .msg .bubble {
+    max-width: 78%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    line-height: 1.6;
+    font-size: 14px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .msg.user .bubble { background: #1e3a5f; color: #fff; border-top-right-radius: 4px; }
+  .msg.bot .bubble { background: #fff; border: 1px solid #e5e7eb; border-top-left-radius: 4px; }
+  .msg.bot .bubble .role { font-size: 12px; color: #888; margin-bottom: 6px; }
+  .sql-box {
+    background: #f3f4f6; border-left: 3px solid #2563eb; padding: 8px 12px;
+    border-radius: 4px; font-family: Consolas, monospace; font-size: 12px;
+    margin: 8px 0; overflow-x: auto; white-space: pre-wrap;
+  }
+  .data-table { border-collapse: collapse; width: 100%; font-size: 12px; margin: 8px 0; }
+  .data-table th, .data-table td { border: 1px solid #e5e7eb; padding: 6px 8px; text-align: left; }
+  .data-table th { background: #f3f4f6; font-weight: 600; }
+  .report-box { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 12px; margin-top: 8px; }
+  .report-box h3 { font-size: 14px; margin-bottom: 6px; color: #0369a1; }
+  .report-box pre { white-space: pre-wrap; font-family: inherit; font-size: 13px; line-height: 1.7; }
+  .quick-questions { padding: 12px 20px; border-top: 1px solid #eee; display: flex; flex-wrap: wrap; gap: 8px; }
+  .quick-questions button {
+    padding: 6px 12px; border-radius: 20px; border: 1px solid #d1d5db; background: #fff;
+    font-size: 12px; cursor: pointer; color: #374151;
+  }
+  .quick-questions button:hover { background: #eff6ff; border-color: #2563eb; color: #2563eb; }
+  .input-bar { display: flex; padding: 12px 20px; border-top: 1px solid #eee; gap: 10px; background: #fff; }
+  .input-bar input {
+    flex: 1; padding: 12px 16px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px;
+    outline: none;
+  }
+  .input-bar input:focus { border-color: #2563eb; }
+  .input-bar button {
+    padding: 12px 24px; border: none; border-radius: 8px; background: #1e3a5f; color: #fff;
+    font-size: 14px; cursor: pointer;
+  }
+  .input-bar button:disabled { background: #9ca3af; cursor: not-allowed; }
+  .typing { color: #9ca3af; font-size: 13px; }
+  .flow-line { font-size: 12px; color: #6b7280; margin-top: 6px; }
+  .err { color: #dc2626; }
+  table.data-table { display: table; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>📊 零售 ChatBI 智能分析助手</h1>
+    <p>自然语言提问 · 自动取数 · 指标口径检索 · 智能报告生成</p>
+  </div>
+
+  <div class="chat-area" id="chatArea">
+    <div class="msg bot">
+      <div class="bubble">
+        <div class="role">ChatBI</div>
+        你好，我是零售会员业务分析助手。你可以问我类似：
+        <br>· 近30天新增会员数是多少？
+        <br>· 各会员等级的复购率对比
+        <br>· 上个月各品类销售占比
+        <br>· 定制消费占比超70%的会员有多少人？
+        <br>· 生日券的核销率是多少？
+      </div>
+    </div>
+  </div>
+
+  <div class="quick-questions" id="quickBar"></div>
+
+  <div class="input-bar">
+    <input type="text" id="questionInput" placeholder="输入你的业务问题..." onkeydown="if(event.key==='Enter')send()">
+    <button id="sendBtn" onclick="send()">发送</button>
+  </div>
+</div>
+
+<script>
+const chatArea = document.getElementById('chatArea');
+const input = document.getElementById('questionInput');
+const sendBtn = document.getElementById('sendBtn');
+
+const quickQuestions = [
+  "近30天新增会员数是多少？",
+  "各会员等级的复购率对比",
+  "上个月各品类销售占比",
+  "定制消费占比超70%的会员有多少人？",
+  "生日券的核销率是多少？",
+  "近6个月每月销售趋势",
+  "各门店纳新人数对比",
+  "近90天会员流失情况",
+];
+const quickBar = document.getElementById('quickBar');
+quickQuestions.forEach(q => {
+  const btn = document.createElement('button');
+  btn.textContent = q;
+  btn.onclick = () => { input.value = q; send(); };
+  quickBar.appendChild(btn);
+});
+
+function addMsg(role, html) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.innerHTML = `<div class="bubble">${html}</div>`;
+  chatArea.appendChild(div);
+  chatArea.scrollTop = chatArea.scrollHeight;
+  return div;
+}
+
+function escapeHtml(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderTable(columns, rows) {
+  if (!columns || !rows || rows.length === 0) return '<div>（无数据）</div>';
+  let html = '<table class="data-table"><thead><tr>';
+  columns.forEach(c => html += `<th>${escapeHtml(c)}</th>`);
+  html += '</tr></thead><tbody>';
+  rows.forEach(r => {
+    html += '<tr>';
+    columns.forEach(c => html += `<td>${escapeHtml(String(r[c] ?? ''))}</td>`);
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  return html;
+}
+
+function renderReport(report) {
+  // 简单把 markdown 标题转 html
+  let html = escapeHtml(report);
+  html = html.replace(/^###\s+(.+)$/gm, '<h4>$1</h4>');
+  html = html.replace(/^##\s+(.+)$/gm, '<h3>$1</h3>');
+  html = html.replace(/^#\s+(.+)$/gm, '<h3>$1</h3>');
+  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/^[-*]\s+(.+)$/gm, '• $1');
+  html = html.replace(/\n/g, '<br>');
+  return html;
+}
+
+async function send() {
+  const q = input.value.trim();
+  if (!q || sendBtn.disabled) return;
+  input.value = '';
+  addMsg('user', escapeHtml(q));
+
+  const loading = addMsg('bot', '<span class="typing">⏳ 正在思考并查询数据...</span>');
+  sendBtn.disabled = true;
+
+  try {
+    const resp = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q }),
+    });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      loading.remove();
+      addMsg('bot', `<div class="err">请求失败: ${escapeHtml(err.detail || resp.statusText)}</div>`);
+      return;
+    }
+    const data = await resp.json();
+    loading.remove();
+
+    let html = '';
+    if (data.flow && data.flow.length) {
+      html += `<div class="flow-line">${data.flow.map(f => f.node).join(' → ')}</div>`;
+    }
+    if (data.answer) {
+      html += `<div>${escapeHtml(data.answer)}</div>`;
+    }
+    if (data.sql) {
+      html += `<div class="sql-box">📝 SQL: ${escapeHtml(data.sql)}</div>`;
+    }
+    if (data.columns && data.columns.length) {
+      html += renderTable(data.columns, data.rows);
+      html += `<div style="font-size:12px;color:#6b7280">共 ${data.row_count} 行${data.rows.length < data.row_count ? '（已截断）' : ''}</div>`;
+    }
+    if (data.report) {
+      html += `<div class="report-box">${renderReport(data.report)}</div>`;
+    }
+    if (data.error && !html) {
+      html = `<div class="err">${escapeHtml(data.error)}</div>`;
+    }
+    if (!html) html = '（未返回结果）';
+    addMsg('bot', html);
+  } catch (e) {
+    loading.remove();
+    addMsg('bot', `<div class="err">网络错误: ${escapeHtml(String(e))}</div>`);
+  } finally {
+    sendBtn.disabled = false;
+    input.focus();
+  }
+}
+</script>
+</body>
+</html>

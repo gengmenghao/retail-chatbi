@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+*.egg
+dist/
+build/
+.eggs/
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# 环境变量（含密钥，绝不打包进镜像）
+.env
+.env.local
+.env.*.local
+
+# 数据文件
+data/chroma_db/
+data/*.db
+data/*.sqlite
+*.log
+logs/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# 操作系统
+.DS_Store
+Thumbs.db
+
+# 测试
+.pytest_cache/
+.coverage
+htmlcov/
+tests/
+
+# 文档（可选，如需在镜像中包含文档则注释掉）
+# docs/
+
+# 临时文件
+*.tmp
+*.bak
+*.orig
